@@ -1,0 +1,34 @@
+# Edge proxy in front of auditor-stt for the reverse SSH tunnel (compose profile "tunnel").
+# Only the batch job routes, /health and the live-session list (GET) pass; everything else is 404.
+# The caller (the relay) sends STT_EDGE_KEY; the proxy adds the auditor's own API key.
+map $http_authorization $edge_ok {
+    default 0;
+    "Bearer ${STT_EDGE_KEY}" 1;
+}
+
+server {
+    listen 8091;
+    client_max_body_size 1m;           # submits carry a source_url, never a file
+    proxy_read_timeout 60s;
+    proxy_set_header Authorization "Bearer ${AUDITOR_STT_API_KEY}";
+
+    if ($edge_ok = 0) { return 401; }
+
+    location = /health {
+        limit_except GET { deny all; }
+        proxy_pass http://auditor-stt:8090/health;
+    }
+    location = /v1/live {
+        limit_except GET { deny all; }
+        proxy_pass http://auditor-stt:8090/v1/live;
+    }
+    location = /v1/jobs {
+        limit_except POST { deny all; }
+        proxy_pass http://auditor-stt:8090/v1/jobs;
+    }
+    location ~ ^/v1/jobs/[0-9a-f]{32}(/result)?$ {
+        limit_except GET DELETE { deny all; }
+        proxy_pass http://auditor-stt:8090;
+    }
+    location / { return 404; }
+}

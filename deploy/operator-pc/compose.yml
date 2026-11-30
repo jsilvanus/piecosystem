@@ -47,6 +47,41 @@ services:
     cap_drop: [ALL]
     restart: unless-stopped
 
+  # Profile "tunnel": makes auditor-stt reachable for the relay on the VPS through a reverse SSH tunnel
+  # (batch transcription only). docker compose --profile tunnel up -d. See docs in jsilvanus/web-radio-relay deploy/stt-tunnel-vps.md.
+  stt-edge:
+    profiles: ["tunnel"]
+    image: nginx:1.27-alpine
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$STT_EDGE_KEY" ] && [ -n "$$AUDITOR_STT_API_KEY" ] || { echo "set STT_EDGE_KEY and AUDITOR_STT_API_KEY"; exit 1; }; exec /docker-entrypoint.sh nginx -g "daemon off;"'
+    environment:
+      STT_EDGE_KEY: ${STT_EDGE_KEY:-}
+      AUDITOR_STT_API_KEY: ${AUDITOR_STT_API_KEY:-}
+    volumes:
+      - ./stt-edge/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on: [auditor-stt]
+    restart: unless-stopped
+
+  stt-tunnel:
+    profiles: ["tunnel"]
+    image: alpine:3.20
+    # ssh -R <bind>:<port> -> the edge proxy; reconnects on its own (ServerAlive + restart policy).
+    command:
+      - sh
+      - -c
+      - >
+        apk add --no-cache openssh-client >/dev/null &&
+        exec ssh -N -i /run/secrets/stt-tunnel-key -o IdentitiesOnly=yes
+        -o UserKnownHostsFile=/run/secrets/stt-tunnel-known-hosts -o StrictHostKeyChecking=yes
+        -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3
+        -R ${STT_TUNNEL_BIND:-172.17.0.1}:${STT_TUNNEL_PORT:-18090}:stt-edge:8091
+        -p ${STT_TUNNEL_SSH_PORT:-22} ${STT_TUNNEL_USER:-stt-tunnel}@${STT_TUNNEL_HOST:-}
+    secrets: [stt-tunnel-key, stt-tunnel-known-hosts]
+    depends_on: [stt-edge]
+    restart: unless-stopped
+
   fleet-worker:
     image: ghcr.io/jsilvanus/lcyt-fleet-worker:${LCYT_FLEET_WORKER_VERSION:-latest}
     ports:
@@ -210,3 +245,10 @@ volumes:
   auditor-stt-models:
   auditor-stt-data:
   ollama-data:
+
+secrets:
+  # Only used by the "tunnel" profile. Files stay outside git (see .gitignore in this folder).
+  stt-tunnel-key:
+    file: ${STT_TUNNEL_KEY_FILE:-./secrets/stt-tunnel-key}
+  stt-tunnel-known-hosts:
+    file: ${STT_TUNNEL_KNOWN_HOSTS_FILE:-./secrets/stt-tunnel-known-hosts}
