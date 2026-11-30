@@ -2,6 +2,8 @@
 
 Status: PLAN, 2026-11-30. Nothing built, nothing deployed. Planning only.
 
+> **Currently unnecessary (Juha, 2026-11-30).** The Pi system is not expected to use this. Even Pi-to-STT is on the same LAN (operator PC), so the existing auditor API key is enough. Kept as a parked reference for the day an unattended job crosses to the VPS or a Hetzner machine.
+
 Context: Tunnus now has an OAuth `client_credentials` grant for service clients (tunnus PR #40, `docs/deployment.md` "Service clients", `src/client/serviceToken.js`, `src/client/verifyToken.js`), and discovery entries can say `auth: { type: 'oidc', resource, scope, grant: 'client_credentials' }` (web-radio-relay PR #14). The question here: should unattended jobs, mainly pitimer's Sunday timer, use those tokens?
 
 ## 1. Short answer
