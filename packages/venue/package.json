@@ -1,0 +1,24 @@
+{
+  "name": "@pieco/venue",
+  "version": "0.1.0",
+  "description": "Venue profile loader, validator and policy helpers for the Pi ecosystem",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "peerDependencies": {
+    "yaml": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "yaml": { "optional": false }
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "license": "UNLICENSED"
+}

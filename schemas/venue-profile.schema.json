@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jsilvanus/piecosystem/schemas/venue-profile.schema.json",
+  "title": "VenueProfile",
+  "description": "Pi ecosystem venue profile (schema version 2). Version 2 adds services, chains, policy, youtube and simulation sections; all additions are optional so schema-1 files still validate.",
+  "type": "object",
+  "required": ["schemaVersion", "venue"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Schema version. Use 2 for new profiles."
+    },
+    "venue": {
+      "type": "string",
+      "description": "Human-readable venue name."
+    },
+    "devices": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Device" }
+    },
+    "network": { "$ref": "#/$defs/Network" },
+    "switchPorts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SwitchPort" }
+    },
+    "atem": { "$ref": "#/$defs/Atem" },
+    "cameras": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Camera" }
+    },
+    "audio": { "$ref": "#/$defs/Audio" },
+    "encoder": { "$ref": "#/$defs/Encoder" },
+    "projectors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Projector" }
+    },
+    "amx": { "$ref": "#/$defs/Amx" },
+    "tallies": { "type": "object", "additionalProperties": true },
+    "services": {
+      "description": "(schema 2) Every Pi/operator-PC/VPS application. The canonical source of truth for ports and health paths.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Service" }
+    },
+    "chains": {
+      "description": "(schema 2) Named end-to-end signal chains; used to generate chain tests.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Chain" }
+    },
+    "policy": {
+      "description": "(schema 2) Hard rules enforced by pitest before any test body runs.",
+      "$ref": "#/$defs/Policy"
+    },
+    "youtube": {
+      "description": "(schema 2) YouTube test-channel settings and safety constraints.",
+      "$ref": "#/$defs/YouTube"
+    },
+    "simulation": {
+      "description": "(schema 2) Which devices pisim can substitute and which recordings exist.",
+      "$ref": "#/$defs/Simulation"
+    },
+    "events": {
+      "description": "(schema 2) Known SSE event types emitted by pigateway; used for coverage tracking.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Device": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "ip": { "type": "string", "format": "ipv4" },
+        "mac": { "type": "string" },
+        "type": { "type": "string" },
+        "untestable": { "type": "string", "description": "Reason this device is not testable; excluded from coverage gaps." }
+      },
+      "additionalProperties": false
+    },
+    "Network": {
+      "type": "object",
+      "properties": {
+        "subnet": { "type": "string" },
+        "gateway": { "type": "string" },
+        "vlan": { "type": "integer" }
+      },
+      "additionalProperties": true
+    },
+    "SwitchPort": {
+      "type": "object",
+      "required": ["port", "device"],
+      "properties": {
+        "port": { "type": "integer" },
+        "device": { "type": "string", "description": "Device id" },
+        "label": { "type": "string" },
+        "poe": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "Atem": {
+      "type": "object",
+      "properties": {
+        "model": { "type": "string" },
+        "ip": { "type": "string" },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "integer" },
+              "label": { "type": "string" },
+              "device": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "Camera": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "protocol": { "type": "string", "enum": ["visca", "visca-ip", "onvif", "other"] },
+        "ip": { "type": "string" },
+        "port": { "type": "integer" },
+        "freed": { "type": "boolean", "description": "Emits FreeD tracking data" },
+        "device": { "type": "string", "description": "Device id of the camera's Pi/controller" }
+      },
+      "additionalProperties": true
+    },
+    "Audio": {
+      "type": "object",
+      "properties": {
+        "capture_device": { "type": "string" },
+        "sample_rate": { "type": "integer" },
+        "channels": { "type": "integer" }
+      },
+      "additionalProperties": true
+    },
+    "Encoder": {
+      "type": "object",
+      "properties": {
+        "device": { "type": "string" },
+        "protocol": { "type": "string" },
+        "ip": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "Projector": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "ip": { "type": "string" },
+        "untestable": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "Amx": {
+      "type": "object",
+      "properties": {
+        "ip": { "type": "string" },
+        "port": { "type": "integer" },
+        "device": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "Service": {
+      "type": "object",
+      "required": ["id", "host", "port"],
+      "properties": {
+        "id": { "type": "string", "description": "Unique service identifier, e.g. \"pigateway\"" },
+        "host": { "type": "string", "description": "Device id where this service runs" },
+        "port": { "type": "integer" },
+        "health_path": { "type": "string", "default": "/health" },
+        "openapi_path": { "type": "string", "description": "Path to OpenAPI JSON/YAML document" },
+        "standalone": {
+          "type": "boolean",
+          "description": "True if this service works without pigateway"
+        },
+        "systemd_unit": { "type": "string" },
+        "version_source": {
+          "type": "string",
+          "enum": ["main", "tag", "package.json"],
+          "description": "How to determine the expected version"
+        },
+        "cli_commands": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "CLI sub-commands to smoke-test"
+        },
+        "untestable": { "type": "string", "description": "Reason excluded from coverage gaps" }
+      },
+      "additionalProperties": false
+    },
+    "ChainHop": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["device", "service"] },
+        "id": { "type": "string" },
+        "label": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Chain": {
+      "type": "object",
+      "required": ["id", "hops"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "hops": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/ChainHop" }
+        },
+        "untestable": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "QuietWindow": {
+      "type": "object",
+      "required": ["day", "start", "end"],
+      "properties": {
+        "day": {
+          "type": "string",
+          "enum": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+        },
+        "start": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "end": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "tz": { "type": "string", "default": "Europe/Helsinki" },
+        "label": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Policy": {
+      "type": "object",
+      "properties": {
+        "readOnlyDuringService": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow T1 read-only tests during quiet windows"
+        },
+        "tts_to_speakers": {
+          "type": "string",
+          "enum": ["never", "rehearsal_only"],
+          "default": "never"
+        },
+        "quietWindows": {
+          "type": "array",
+          "description": "Override the built-in quiet window schedule",
+          "items": { "$ref": "#/$defs/QuietWindow" }
+        },
+        "pigateway_restart_guard": {
+          "type": "boolean",
+          "default": true,
+          "description": "Require pigateway to be healthy after any test that might stop it"
+        },
+        "youtube_max_quota": {
+          "type": "integer",
+          "description": "Abort T3 YouTube tests over this quota ceiling"
+        }
+      },
+      "additionalProperties": false
+    },
+    "YouTube": {
+      "type": "object",
+      "properties": {
+        "test_channel": { "type": "string", "description": "YouTube channel id for throwaway test broadcasts" },
+        "captions": { "type": "boolean", "default": true },
+        "language": { "type": "string", "default": "fi" },
+        "latency": { "type": "string", "enum": ["NORMAL", "LOW", "ULTRALOW"], "default": "NORMAL" },
+        "delay_seconds": { "type": "integer", "default": 30 },
+        "delay_ms_env": { "type": "string", "description": "Env var that overrides delay in ms" },
+        "quota_ceiling": { "type": "integer", "description": "Max quota units per test run" },
+        "protected_patterns": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Broadcast title patterns that must never be touched by tests"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Simulation": {
+      "type": "object",
+      "properties": {
+        "simulatable": {
+          "type": "array",
+          "description": "Devices pisim can substitute",
+          "items": {
+            "type": "object",
+            "required": ["device"],
+            "properties": {
+              "device": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "recordings": {
+          "type": "array",
+          "description": "Available capture sessions for T0 replay",
+          "items": {
+            "type": "object",
+            "required": ["id", "path"],
+            "properties": {
+              "id": { "type": "string" },
+              "path": { "type": "string", "description": "Storage path (s3://, file://, etc.)" },
+              "contains": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["gateway-events", "pivoice-udp", "freed-udp", "hama-audio", "video"]
+                }
+              },
+              "recorded_at": { "type": "string", "format": "date-time" },
+              "retention_days": { "type": "integer" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
