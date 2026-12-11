@@ -1,0 +1,46 @@
+openapi: 3.1.0
+info:
+  title: PiEcosystem
+  description: |
+    System architecture, cross-project planning, and developer coordination tool for the Raspberry Pi production ecosystem.
+
+    **This is a documentation and planning tool, not an HTTP API service.**
+
+    PiEcosystem provides:
+    - System architecture documentation
+    - Cross-project dependency tracking
+    - Developer coordination and communication
+    - Ecosystem health and status reporting
+    - Deployment and fleet management utilities
+
+    All functionality is provided through CLI commands and configuration files, not HTTP endpoints.
+  version: 1.0.0
+  contact:
+    name: Pi Ecosystem
+  x-pi-type: tool
+  x-pi-kind: documentation
+  license:
+    name: UNLICENSED
+
+paths: {}
+
+components:
+  info:
+    description: |
+      This service is not an HTTP API. It operates as a command-line tool and coordination layer.
+
+      Available commands:
+      - `npm run sync` - Synchronize ecosystem documentation
+      - `npm run health` - Check ecosystem health
+      - `npm run deps` - Analyze cross-project dependencies
+      - `npm run status` - Report ecosystem status
+      - `npm run fleet:sync` - Synchronize fleet deployment
+      - `npm run fleet:pull` - Pull fleet updates
+      - `npm run fleet:clone` - Clone fleet repositories
+      - `npm run test` - Run test suite
+
+tags:
+  - name: CLI
+    description: Command-line tools and utilities
+  - name: Documentation
+    description: Ecosystem documentation and coordination
