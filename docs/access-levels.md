@@ -20,10 +20,15 @@ Existing names map onto these: `*:read` is view, `write` is content-creation, `o
 
 ## 2. Passing the level
 
-- Human or agent on the LAN: Tunnus Bearer token. The app verifies it against the Tunnus issuer and reads the level from the person's groups (existing pigateway code path).
-- Machine-to-machine (app-to-app and the operator PC): a static key bound to exactly one level by the target's env. Name: `<APP>_KEY_<LEVEL>` (e.g. `PITUBE_KEY_OPERATE`). A caller that needs two levels holds two keys. A key never has more than one level.
-- When pigateway acts for a user, it forwards the user's Tunnus Bearer unchanged. It does not use its own key to act for a user. It uses a level-bound key only for its own system actions (for example scheduled pipeline steps).
-- Timers (pitimer): each stored timer records its owner and a level no higher than the owner's. At run time pitimer calls the app with the key for that stored level, never with the owner's expired login.
+- Humans and agents: they reach the apps only through pigateway, with a Tunnus Bearer token. Pigateway verifies it (issuer, signature, expiry, and its own audience `pigateway`) and reads the level from the person's groups.
+- Pigateway then calls each downstream app with the key for that level: `<APP>_KEY_<LEVEL>`. Pigateway holds one key per level per app. The app checks only the key and the level it is bound to. It does not need to know the person.
+- Pigateway never forwards a person's Tunnus token to an app. Each app therefore accepts only its own key set; no app needs to accept another service's audience, and Tunnus does not change.
+- Accountability: pigateway logs the verified person and the level used. The app logs the key's level and the calling service. Apps keep no per-person identity.
+- Machines (operator PC, app-to-app): a static key per level, bound to exactly one level by the target's env, as above. The operator PC gets its own Tunnus identity at operate level (decided 2026-12-23) and reaches pigateway with it; pigateway then uses the operate key.
+- Timers (pitimer): each stored timer records its owner and a level no higher than the owner's. At run time pitimer calls the app with the key for the stored level, never the owner's expired login.
+- Direct app access by people (not via pigateway) is not part of this contract. Apps that need an interactive person's identity later must agree a new contract first.
+
+Decision (2026-12-23): audience option chosen over accepting pigateway's audience in every app, and over multi-audience Tunnus tokens. Reason: a token minted for pigateway stays useful only at pigateway; accepting it elsewhere would widen replay. The app trusts a key, not a person.
 
 ## 3. Checks
 
