@@ -161,7 +161,8 @@ flowchart TD
   - `pistorage`: S3-compatible backend (VersityGW on the operator PC now, Hetzner Object Storage later) behind a read-through disk cache on the Pi, with a write spool and `useAt` prefetch. Port `3700`.
 
 ### Seam additions (2026-11-03)
-- `notify-core`: notification engine library (`@jsilvanus/notify-core`); `pinotify` is the service built on it (skeleton, Layer 4).
+- `notify-core`: notification engine library (`@jsilvanus/notify-core`); `pinotify` is the service built on it (Layer 4; it carries the operator screen channel for `simple-alert-box`).
+- `simple-alert-box`: read-only alert box on the operator PC (seam; not a Pi service).
 - `pisim`: ecosystem simulator for testing without hardware.
 
 ### Layer 4: Presentation & Egress Delivery (Consumer Edge)

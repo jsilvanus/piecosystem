@@ -75,7 +75,7 @@ This model is intuitive and accurately describes the linear journey of media. Ho
 | **Layer 2: Media Pipeline & Real-Time Composition** | Content authoring, slide staging, graphics generation, Speech-to-Text transcription, audio VAD/DSP, video perception, and compositing. | [`piprogram`](file:///d:/piprogram), [`pigraphics`](file:///d:/pigraphics), [`liturgos-auditor`](file:///d:/liturgos-auditor), [`piperception`](file:///d:/piperception), [`pivoice`](file:///d:/pivoice) |
 | **Layer 3: Orchestration, State & Workflow** | Deterministic service rundowns, YAML v2 cue sheets, dynamic variable fetching, 3D venue digital twins, and centralized SSE event distribution. | [`pirundown`](file:///d:/pirundown), [`pispace`](file:///d:/pispace), [`pigateway`](file:///d:/pigateway) |
 | **Storage (shared)** | Durable shared files: S3-compatible backend (VersityGW now, Hetzner later) behind a Pi read-through disk cache. | [`pistorage`](file:///d:/pistorage) |
-| **Layer 4: Presentation & Egress Delivery (Consumer Edge)** | External broadcasting (YouTube Live), timed closed caption streaming, low-latency web radio, sanctuary projectors, and confidence monitors. | [`pitube`](file:///d:/pitube), [`web-radio-relay`](file:///d:/web-radio-relay), [`liturgos-auditor`](file:///d:/liturgos-auditor), [`pimatrix`](file:///d:/pimatrix) (HDMI), [`piprogram`](file:///d:/piprogram) (Stage), [`pinotify`](file:///d:/pinotify) (skeleton) |
+| **Layer 4: Presentation & Egress Delivery (Consumer Edge)** | External broadcasting (YouTube Live), timed closed caption streaming, low-latency web radio, sanctuary projectors, and confidence monitors. | [`pitube`](file:///d:/pitube), [`web-radio-relay`](file:///d:/web-radio-relay), [`liturgos-auditor`](file:///d:/liturgos-auditor), [`pimatrix`](file:///d:/pimatrix) (HDMI), [`piprogram`](file:///d:/piprogram) (Stage), [`pinotify`](file:///d:/pinotify) (operator screen channel) |
 | **+1 Cross-Cutting Control & Agentic Plane** | Unified human operator UI/CLI, Model Context Protocol (MCP) tooling for AI agents (`pi://` resources), and ecosystem governance. | [`picontrol`](file:///d:/picontrol), [`picontrol-mcp`](file:///d:/picontrol-mcp), [`piecosystem`](file:///d:/piecosystem) |
 
 ### Seam projects
@@ -85,6 +85,7 @@ A **seam** project is not a `pi*` service and not part of the Pi layers. It runs
 | Seam project | Where it runs | Meets the Pi ecosystem at |
 |---|---|---|
 | `virtual-screen-streamer` (formerly `picompanion`) | Operator PC (Windows) | RTMP into `pimatrix` / MediaMTX |
+| `simple-alert-box` | Operator PC (Windows) | Read-only alert list, read from `pinotify`'s screen channel (SSE; receipts go back); opens picontrol in the browser |
 | `liturgos-auditor` | Operator PC / GPU host | Speech-to-text API used by `pigateway` and `pitube` |
 | `web-radio-relay` | Church VPS | Radio stream from `pivoice` over the reverse-ssh tunnel |
 | `fffleet` | Orchestrator and workers | Job API for renders and transcodes |
@@ -121,7 +122,8 @@ A **seam** project is not a `pi*` service and not part of the Pi layers. It runs
 | [`pivoice`](file:///d:/pivoice) | ALSA mic capture, Silero VAD neural analysis & PCM fanout | Node 24, ONNX Runtime | REST API & UDP `3106` |
 | [`piperception`](file:///d:/piperception) | Real-time YOLOX/ONNX person detection & multi-target tracking | Node 22+, Fastify, TS | `3202` |
 | [`pistorage`](file:///d:/pistorage) | Shared object storage: S3-compatible backend (VersityGW now, Hetzner later) behind a Pi disk cache | Node 24, Fastify, TS | `3700` |
-| [`pinotify`](file:///d:/pinotify) | Notifications built on `notify-core` (skeleton, not installed on the Pi) | Node, TS | `3109` |
+| [`pinotify`](file:///d:/pinotify) | Notifications built on `notify-core`; operator screen channel (alerts, connection indicators, broadcast line) for the alert box | Node, TS | `3109` |
+| [`simple-alert-box`](file:///d:/simple-alert-box) (seam) | Always-on-top read-only alert box on the operator PC (Windows program with a WebView2 page); makes its own connection, shows connections and the selected broadcast | C#, .NET 8, WebView2; web page | none (client) |
 | [`notify-core`](file:///d:/notify-core) (seam, library) | Notification engine library, `@jsilvanus/notify-core` (EUPL-1.2) | Node, ESM | Library / NPM |
 | [`pisim`](file:///d:/pisim) (seam) | Ecosystem simulator for testing without hardware | Node, TS | N/A |
 | [`piecosystem`](file:///d:/piecosystem) | Ecosystem governance, architecture docs & dev coordination | Node, Markdown | N/A |

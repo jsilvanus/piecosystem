@@ -2,7 +2,7 @@
 
 This catalog details all active projects within the Raspberry Pi production ecosystem at the venue.
 
-> **Seam projects** (`layer: Seam`) are not `pi*` services and sit outside the Pi layers: `virtual-screen-streamer`, `canva-pieco-app` (formerly `picanva`), `liturgos-auditor`, `web-radio-relay`, `fffleet`, `keskuskirkko`, `saarnavideo` (post-stream editing), `notify-core` (library), `pisim` (simulator). `live-captions-yt` is a reference, not a seam. See the README.
+> **Seam projects** (`layer: Seam`) are not `pi*` services and sit outside the Pi layers: `virtual-screen-streamer`, `canva-pieco-app` (formerly `picanva`), `liturgos-auditor`, `web-radio-relay`, `fffleet`, `keskuskirkko`, `saarnavideo` (post-stream editing), `notify-core` (library), `pisim` (simulator), `simple-alert-box` (operator PC alert box). `live-captions-yt` is a reference, not a seam. See the README.
 
 ---
 
@@ -36,7 +36,8 @@ This catalog details all active projects within the Raspberry Pi production ecos
 | [`pivoice`](file:///d:/pivoice) | Hardware connections / Media | Layer 1 & 2: HW Capture/DSP | ALSA audio capture, Silero VAD, fanout | Node 24, ONNX Runtime | REST API & UDP Telemetry |
 | [`piperception`](file:///d:/piperception) | Media creation | Layer 2: Video Perception | Real-time YOLOX/ONNX person detection & tracking | Node/Python, ONNX | Ingests video, outputs 2D bboxes |
 | [`pistorage`](file:///d:/pistorage) | Storage | Storage: Shared Object Storage | Durable file storage: S3-compatible backend (VersityGW now, Hetzner later) behind a read-through disk cache | Node 24, Fastify, TS | `3700` |
-| [`pinotify`](file:///d:/pinotify) | Consumer edge | Layer 4: Presentation/Egress | Notifications from ecosystem events, built on `notify-core` (skeleton, not installed on the Pi) | Node, TS | `3109` |
+| [`pinotify`](file:///d:/pinotify) | Consumer edge | Layer 4: Presentation/Egress | Notifications from ecosystem events, built on `notify-core`; operator screen channel for the alert box | Node, TS | `3109` |
+| [`simple-alert-box`](file:///d:/simple-alert-box) | Consumer edge (operator PC) | **Seam** (runs on the operator PC, not a Pi service) | Always-on-top read-only alert box for the operator PC | C#, .NET 8, WebView2 | none (client) |
 | [`notify-core`](file:///d:/notify-core) | Shared library | **Seam** (library) | Notification engine library (`@jsilvanus/notify-core`, EUPL-1.2, on npm) | Node, ESM | Library / NPM |
 | [`pisim`](file:///d:/pisim) | Coordination | **Seam** (test tooling) | Ecosystem simulator: fake devices and events for testing without hardware | Node, TS | N/A |
 | [`liturgos-auditor`](file:///d:/liturgos-auditor) | Media creation | Layer 2: Speech-to-Text | Real-time speech transcription (Whisper STT) | Python / Faster-Whisper | Ingests PCM, outputs text tokens |
@@ -475,7 +476,12 @@ This catalog details all active projects within the Raspberry Pi production ecos
 - **Path**: `D:\pinotify`
 - **Repository**: [https://github.com/jsilvanus/pinotify](https://github.com/jsilvanus/pinotify)
 - **Role**: Notification service for the ecosystem, built on `notify-core`.
-- **Status**: skeleton only (merged); not installed on the Pi, no systemd unit, listens on port `3109`. The unit and the Pi install wait for Juha's go.
+- **Status**: running on the Pi on port `3109` (production), with a `PINOTIFY_SCREEN_TOKEN` for the operator alert box.
+- **Operator screen channel** (for `simple-alert-box`):
+  - `POST /api/v1/screen/alerts` (operate): publish an alert; `GET /api/v1/screen/alerts` and `GET /api/v1/screen/alerts/stream` (view, SSE with `Last-Event-ID` replay): the list; `POST /api/v1/screen/alerts/:id/received` (view): a receipt, counted only; `GET /api/v1/screen/indicators` (view): the latest connection snapshot.
+  - Alerts are kept in memory (newest 200) and never logged. The box's own token is accepted only on the view routes and the receipt route.
+  - Connection indicators come from `pigateway`'s `GET /api/v1/connections` every 15 s, with a view-level key. A broken or missing value reads as unknown. The snapshot also carries the selected YouTube broadcast in plain words, from `pitube`'s report via `pigateway`.
+- **Not yet**: the Pi apps do not send alerts to the screen channel yet.
 
 ---
 
@@ -493,3 +499,19 @@ This catalog details all active projects within the Raspberry Pi production ecos
 - **Repository**: [https://github.com/jsilvanus/pisim](https://github.com/jsilvanus/pisim)
 - **Role**: Ecosystem simulator: stands in for devices and events so services (for example `picomposer`, which subscribes to gateway events) can be tested without hardware.
 - **Layers**: Seam (test tooling)
+
+---
+
+### 32. simple-alert-box
+- **Path**: `D:\simple-alert-box` (on the operator PC, a separate project; not a Pi service)
+- **Repository**: [https://github.com/jsilvanus/simple-alert-box](https://github.com/jsilvanus/simple-alert-box)
+- **Role**: A small always-on-top box on the operator PC's primary screen for automatic alerts from the Pi apps. Read-only: it shows a filterable list, and sends back only receipts. It does not need picontrol.
+- **Layers**: Seam (runs on the operator PC; meets the ecosystem at the `pinotify` screen channel)
+- **How it fits together**:
+  - `pinotify` publishes alerts on its operator screen channel. The box's program connects to it (the box's own token, a `PINOTIFY_SCREEN_TOKEN`) with an SSE stream, reconnects with replay, and passes events to the page as web messages. The token never enters the page.
+  - `pigateway`'s connection states (ATEM, encoder, sound system, cameras, the captions chain, YouTube) reach the box as indicators through `pinotify`. A quiet caption stream is shown as "waiting", grey, not a fault.
+  - `pitube` reports the readiness of the selected YouTube broadcast; `pigateway` passes it on and `pinotify` carries it. The box shows it in plain words: no broadcast selected, not ready (with what is missing), ready to go, live or ended. The encoder not sending yet is information, not a fault. No new YouTube calls are made for it.
+  - The "Open picontrol" button opens the picontrol web UI in the PC's default browser. The address is a setting on the PC, not in the repository, and only http or https is accepted.
+  - The box never sends anything except receipts.
+- **Status**: installed on the operator PC (an earlier main build; the newest build is for the next install). The Pi apps do not send alerts to it yet.
+- **Layers in the matrix**: `pinotify` `3109` (HTTP, SSE); no port of its own.

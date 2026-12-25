@@ -20,7 +20,7 @@ This document defines the network topology, listening ports, communication proto
 | **3105** | HTTP | `pisound` | Sound & microphone service API | REST API |
 | **3107** | HTTP | `pitally` | Tally light controller API | REST API |
 | **3108** | HTTP | `pipoe` | PoE switch controller (PLANET switch via SNMP) | REST API |
-| **3109** | HTTP | `pinotify` | Notifications built on `notify-core` (skeleton, not installed on the Pi) | REST API |
+| **3109** | HTTP | `pinotify` | Notifications built on `notify-core`; operator screen channel (alerts, indicators, broadcast line) for `simple-alert-box` | REST API & SSE (`/api/v1/screen/alerts/stream`) |
 | **3200** | HTTP | `piprogram` | Hymns, slides, PPTX pipeline, three program feeds (PiPGM1-3), saved playlists and PA audio control. Reached by UIs through the `pigateway` proxy `/api/v1/pipgm/*`; on the internet relay only reads, playlist load, control and audio kill/stop are allowed (save, delete, generate, reorder, import are LAN only) | REST API & SSE (`/api/v1/events`) |
 | **3201** | HTTP | `pigraphics` | Broadcast graphics engine & live Fill/Key streaming | REST API & SSE (`/api/v1/graphics/events`) |
 | **3202** | HTTP | `piperception` | Real-time person detection & ByteTrack tracking | REST API, SSE & Web UI |
@@ -87,7 +87,10 @@ graph LR
     PICAM -->|FreeD Telemetry Query / Ingest| PIGATEWAY
     CAMS["PTZ Cameras"] -->|FreeD UDP 40000| PIGATEWAY
 
-    PITUBE -->|Heartbeat Status| PIGATEWAY
+    PITUBE -->|Heartbeat Status, incl. selected broadcast readiness| PIGATEWAY
+    PIGATEWAY -->|GET /api/v1/connections, view key| PINOTIFY["pinotify (3109)"]
+    PINOTIFY -->|Screen alerts over SSE, indicators| SIMPLEALERT["simple-alert-box (operator PC)"]
+    SIMPLEALERT -->|Receipts only, screen token| PINOTIFY
     PERCEPTION["piperception"] -->|Screen Tracking UDP 40002| PIGATEWAY
     PIVOICE["pivoice"] -->|Telemetry UDP 3106| PIGATEWAY
     PISOUND -->|Telemetry UDP 3102| PIGATEWAY
@@ -108,6 +111,7 @@ graph LR
    - Built on Node 22/24 Fastify with strict request validation using Zod or OpenAPI schemas.
 2. **Server-Sent Events (SSE)**:
    - Primary one-way real-time telemetry channel (e.g., `GET /api/v1/events` on `pigateway`, `/api/v1/video-mixer/events` on `piswitch`).
+   - The operator alert box reads `pinotify`'s screen channel (`GET /api/v1/screen/alerts/stream`, with `Last-Event-ID` replay) and receives indicator snapshots on the same stream.
    - Keeps browser interfaces and background microservices synchronized without aggressive polling.
 3. **Model Context Protocol (MCP)**:
    - Implemented via Streamable HTTP (`picontrol-mcp`) to expose stack tools and virtual resources (`pi://`) to Large Language Model agents.
@@ -139,3 +143,7 @@ graph LR
      - `admin`: High-impact settings (preset overwrites, matrix locking, voice configuration).
 4. **Secret Isolation**:
    - Sensitive credentials (YouTube OAuth refresh tokens, RTMP stream keys, private API keys) are strictly contained inside their respective microservices (`pitube`, `pigateway`) and masked in logs, status responses, and MCP audits.
+
+5. **Screen Token (operator alert box)**:
+   - `pinotify` has its own `PINOTIFY_SCREEN_TOKEN` for `simple-alert-box`. It is accepted only on the screen channel's view routes and the receipt route, in every access mode. It is refused on every other route, including publishing an alert, and it must differ from the admin and send tokens.
+   - The box's program keeps the token protected for its Windows user. The web page never receives it.
