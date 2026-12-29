@@ -141,6 +141,8 @@ services:
       PERCEPTION_ORT_PROVIDERS: cpu
       PERCEPTION_ORT_THREADS: ${PERCEPTION_ORT_THREADS:-4}
     mem_limit: ${DETECT_WORKER_MEM_LIMIT:-1g}
+    # Speech-to-text for live captions runs on this PC too: detection never takes more than this.
+    cpus: ${DETECT_WORKER_CPUS:-2}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     restart: unless-stopped
